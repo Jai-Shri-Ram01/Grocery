@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monthly Ration / ತಿಂಗಳ ದಿನಸಿ</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Tamma+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f1;--card:#fff;--ink:#17301f;--mute:#5d7064;--leaf:#1f6b43;--turm:#f2b705;--line:#cfdbd1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a14;--card:#19261e;--ink:#e8f0e9;--mute:#9db0a3;--leaf:#5cc48a;--line:#2e4236;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Baloo Tamma 2',sans-serif;padding:0 12px 96px}
+main{max-width:900px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:4px solid var(--turm)}
+h1{margin:0;font-size:1.6rem;font-weight:800}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+button{cursor:pointer;font-weight:600}
+.primary{background:var(--leaf);color:var(--card);border-color:var(--leaf)}
+h2{font-size:1.1rem;margin:20px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.item{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px}
+.item.on{border-color:var(--leaf)}
+.pic{height:80px;display:grid;place-items:center;font-size:44px}
+.pic img{width:100%;height:80px;object-fit:contain}
+.kn{color:var(--mute);display:block}
+.sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;margin-top:8px}
+.sizes button{padding:2px;font-size:.9rem}
+.sizes button.sel{background:var(--turm);border-color:var(--turm);color:#17301f}
+.small{font-size:.85rem;padding:2px 8px;margin-top:6px}
+details{margin-top:14px;background:var(--card);border-radius:12px;padding:10px;border:1px solid var(--line)}
+summary{font-weight:600;cursor:pointer}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:4px solid var(--turm);padding:10px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.admin-only,body:not(.admin) [data-photo],body:not(.admin) [data-del],body:not(.admin) [data-edit]{display:none}
+body.admin .admin-only{display:revert}
+body.admin header{background:var(--ink);color:var(--bg);padding:14px;border-radius:0 0 12px 12px}
+body.admin .item{border-style:dashed;border-color:var(--turm)}
+body.admin [data-add]{display:none}
+dialog{background:var(--card);color:var(--ink);border:2px solid var(--turm);border-radius:12px}
+#lines{list-style:none;padding:0}
+#lines li{background:var(--card);border-bottom:1px solid var(--line)}
+#lines label{display:flex;gap:12px;align-items:center;padding:10px}
+#lines input{width:24px;height:24px;flex:none;accent-color:var(--leaf)}
+#lines .done span{text-decoration:line-through;color:var(--mute)}
+.amt{display:flex;gap:4px;align-items:center;margin-top:8px}
+.amt b{flex:1;text-align:center;font-size:1.1rem}
+.amt button{width:34px;height:34px;padding:0;font-size:1.2rem}
+.amt select{padding:4px;width:58px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Monthly Ration · ತಿಂಗಳ ದಿನಸಿ</h1>
+  <input type="month" id="month" aria-label="Month">
+  <button id="admin">Admin</button>
+  <button class="primary admin-only" id="new">+ Add item / ಸೇರಿಸಿ</button>
+</header>
+<p><input id="search" placeholder="Search / ಹುಡುಕಿ"></p>
+<details id="box" class="admin-only">
+  <summary>Add item / ವಸ್ತು ಸೇರಿಸಿ</summary>
+  <form id="form">
+    <input name="en" placeholder="English name" required>
+    <input name="kn" placeholder="ಕನ್ನಡ ಹೆಸರು">
+    <select name="cat" aria-label="Category"></select>
+    <select name="unit" aria-label="Unit">
+      <option value="kg">Weight (kg)</option>
+      <option value="L">Liquid (L)</option>
+      <option value="pk">Packs</option>
+      <option value="rice">Rice bag (kg)</option>
+    </select>
+    <label>Photo <input name="img" type="file" accept="image/*"></label>
+    <button class="primary">Add item</button>
+  </form>
+</details>
+<div id="list"></div>
+<section id="cart" hidden>
+  <h2>Cart / ಪಟ್ಟಿ</h2>
+  <ul id="lines"></ul>
+  <button class="primary" id="download">Download list</button>
+</section>
+<p class="admin-only">
+  <button id="backup">Download backup</button>
+  <label>Restore backup <input type="file" id="restore" accept=".json"></label>
+</p>
+</main>
+<dialog id="login">
+  <form method="dialog" id="pinform">
+    <label>Admin password <input type="password" id="pin" inputmode="numeric" autocomplete="off"></label>
+    <p id="wrong" role="alert"></p>
+    <button class="primary" value="ok">Unlock</button>
+    <button value="cancel" formnovalidate>Cancel</button>
+  </form>
+</dialog>
+<footer>
+  <strong id="total"></strong>
+  <button class="primary" id="view">View cart</button>
+  <button id="share">Share on WhatsApp</button>
+  <button id="clear">Clear month</button>
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+const CATS={grain:'Rice & flour / ಅಕ್ಕಿ, ಹಿಟ್ಟು',dal:'Dals & pulses / ಬೇಳೆ ಕಾಳು',spice:'Spices & nuts / ಮಸಾಲೆ',oil:'Oil & ghee / ಎಣ್ಣೆ ತುಪ್ಪ',puja:'Pooja / ಪೂಜೆ',care:'Home & care / ಮನೆ ಬಳಕೆ',other:'Other / ಇತರೆ'};
+const ALLOWED=['kg','L','pk','rice'];
+// category|emoji|English|Kannada|unit (add new lines at the end)
+const SEED=`grain|🍚|Sona Masuri Raw Rice|ಸೋನಾ ಮಸೂರಿ ಅಕ್ಕಿ|rice
+grain|🌾|Wheat Atta|ಗೋಧಿ ಹಿಟ್ಟು|kg
+grain|🌾|Maida|ಮೈದಾ|kg
+grain|🥣|Bansi Sooji|ಬನ್ಸಿ ರವೆ|kg
+dal|🫘|Toor Dal|ತೊಗರಿ ಬೇಳೆ|kg
+dal|🫘|Toor Dal Latur|ಲಾತೂರ್ ತೊಗರಿ ಬೇಳೆ|kg
+dal|🫘|Urad Dal|ಉದ್ದಿನ ಬೇಳೆ|kg
+dal|🫘|Chana Dal|ಕಡಲೆ ಬೇಳೆ|kg
+dal|🫘|Bengal Gram|ಕಡಲೆ ಕಾಳು|kg
+dal|🫘|Fried Gram|ಹುರಿಗಡಲೆ|kg
+dal|🫘|Gram Dal|ಗ್ರಾಂ ದಾಲ್|kg
+dal|🫛|Green Peas|ಹಸಿರು ಬಟಾಣಿ|kg
+dal|🫘|Horse Gram (Kulith)|ಹುರುಳಿ ಕಾಳು|kg
+dal|🫘|Red Chowli|ಕೆಂಪು ಅಲಸಂದೆ|kg
+dal|🫘|Whole Moong|ಹೆಸರು ಕಾಳು|kg
+dal|🌽|Sweet Corn|ಸ್ವೀಟ್ ಕಾರ್ನ್|kg
+spice|⚫|Black Pepper|ಕರಿ ಮೆಣಸು|kg
+spice|🌿|Jeera|ಜೀರಿಗೆ|kg
+spice|🟤|Small Mustard|ಸಣ್ಣ ಸಾಸಿವೆ|kg
+spice|🥜|Cashew Pieces|ಗೋಡಂಬಿ ಚೂರು|kg
+oil|🌻|Sunflower Oil|ಸೂರ್ಯಕಾಂತಿ ಎಣ್ಣೆ|L
+oil|🧈|Nandini Ghee|ನಂದಿನಿ ತುಪ್ಪ|L
+puja|🪔|Pooja Oil 900 ml|ದೀಪದ ಎಣ್ಣೆ|pk
+puja|🕯️|Ghee Wicks|ತುಪ್ಪದ ಬತ್ತಿ|pk
+puja|🪈|Chandan Agarbatti|ಚಂದನ ಅಗರಬತ್ತಿ|pk
+puja|💨|Sandal Dhoop|ಶ್ರೀಗಂಧ ಧೂಪ|pk
+care|🧼|Santoor Soap Pack|ಸಂತೂರ್ ಸೋಪ್|pk
+care|🧼|Baby Soap Pack|ಬೇಬಿ ಸೋಪ್|pk
+care|🧴|Baby Powder 100 g|ಬೇಬಿ ಪೌಡರ್|pk
+care|🪥|Colgate 100 g|ಟೂತ್‌ಪೇಸ್ಟ್|pk
+care|👕|Fabric Conditioner 200 ml|ಬಟ್ಟೆ ಕಂಡಿಷನರ್|pk
+other|🥤|Horlicks Refill 750 g|ಹಾರ್ಲಿಕ್ಸ್|pk
+grain|🍚|Idli Rice|ಇಡ್ಲಿ ಅಕ್ಕಿ|kg
+grain|🥣|Poha|ಅವಲಕ್ಕಿ|kg
+grain|🌾|Ragi Flour|ರಾಗಿ ಹಿಟ್ಟು|kg
+grain|🌾|Rice Flour|ಅಕ್ಕಿ ಹಿಟ್ಟು|kg
+grain|🌾|Besan|ಕಡಲೆ ಹಿಟ್ಟು|kg
+grain|🍜|Vermicelli|ಶಾವಿಗೆ|kg
+dal|🥜|Groundnuts|ಕಡಲೆಕಾಯಿ ಬೀಜ|kg
+dal|🫘|Moong Dal|ಹೆಸರು ಬೇಳೆ|kg
+spice|🧂|Salt|ಉಪ್ಪು|kg
+spice|🍬|Sugar|ಸಕ್ಕರೆ|kg
+spice|🟫|Jaggery|ಬೆಲ್ಲ|kg
+spice|🌶️|Chilli Powder|ಅಚ್ಚ ಖಾರದ ಪುಡಿ|kg
+spice|🟡|Turmeric Powder|ಅರಿಶಿನ ಪುಡಿ|kg
+spice|🌿|Coriander Seeds|ಕೊತ್ತಂಬರಿ ಬೀಜ|kg
+spice|🍲|Sambar Powder|ಸಾಂಬಾರ್ ಪುಡಿ|kg
+spice|🟤|Tamarind|ಹುಣಸೆ ಹಣ್ಣು|kg
+spice|🌿|Fenugreek|ಮೆಂತ್ಯ|kg
+spice|🧄|Garlic|ಬೆಳ್ಳುಳ್ಳಿ|kg
+oil|🥜|Groundnut Oil|ಕಡಲೆಕಾಯಿ ಎಣ್ಣೆ|L
+oil|🥥|Coconut Oil|ಕೊಬ್ಬರಿ ಎಣ್ಣೆ|L
+puja|🔥|Camphor|ಕರ್ಪೂರ|pk
+puja|🔴|Kumkum|ಕುಂಕುಮ|pk
+care|🧺|Detergent Powder|ಬಟ್ಟೆ ಸೋಪ್ ಪುಡಿ|kg
+care|🍽️|Dishwash Bar|ಪಾತ್ರೆ ಸೋಪ್|pk
+care|🧴|Shampoo|ಶಾಂಪೂ|pk
+care|🧹|Floor Cleaner|ನೆಲ ಒರೆಸುವ ದ್ರವ|L
+other|🍵|Tea Powder|ಚಹಾ ಪುಡಿ|kg
+other|☕|Coffee Powder|ಕಾಫಿ ಪುಡಿ|kg`.split('\n').map((l,i)=>{const [cat,icon,en,kn,unit]=l.split('|');return{id:'s'+i,cat,icon,en,kn,unit}});
+
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Could not save. Storage may be full or blocked.')}};
+let items=load('ration-items',SEED), months=load('ration-months',{}), bought=load('ration-bought',{});
+migrate();
+if(!load('ration-v2',false)){items.push(...SEED.slice(32).filter(n=>!items.some(i=>i.id===n.id)));save('ration-items',items);save('ration-v2',true)}
+const d=new Date();
+$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const picks=()=>months[$('month').value]??={};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const label=(q,u)=>q+' '+u;
+const UNITS=['g','kg','pk','L'];
+const STEPS={g:[100,200,250,300,400,500,750],kg:[.5,1,1.5,2,2.5,3,4,5,6,7,8,9,10],pk:[1,2,3,4,5,6,7,8,9,10],L:[.5,1,1.5,2,3,4,5,6,7,8,9,10]};
+const steps=(i,u)=>i.unit==='rice'&&u==='kg'?STEPS.kg.concat([15,20,25,26]):STEPS[u];
+const defU=i=>({kg:'kg',rice:'kg',L:'L',pk:'pk'}[i.unit]||'pk');
+const defQ=(i,u)=>({g:250,kg:i.unit==='rice'?25:1,pk:1,L:1}[u]);
+const cur=i=>picks()[i.id]||sel[i.id]||{u:defU(i),q:defQ(i,defU(i))};
+const setCur=(i,v)=>{if(picks()[i.id]){picks()[i.id]=v;save('ration-months',months)}else sel[i.id]=v};
+function migrate(){for(const m in months)for(const id in months[m]){const v=months[m][id];if(typeof v!=='number')continue;const i=items.find(x=>x.id===id);const u=i?i.unit:'kg';months[m][id]=u==='pk'?{q:v,u:'pk'}:u==='L'?{q:v,u:'L'}:v<1?{q:v*1000,u:'g'}:{q:v,u:'kg'}}save('ration-months',months)}
+
+const sel={};
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const PHOTO_URLS={"Sona Masuri Raw Rice":"https://www.bbassets.com/media/uploads/p/xl/40004541_13-safe-harvest-sona-masuri-raw-rice-18-months-pesticide-free.jpg","Wheat Atta":"https://shalamarfoods.s27.cdn-upgates.com/_cache/a/7/a74b93a1101e6df63cca09d254de7499-vyr-210aashiward-atta-10kg.jpg","Maida":"https://cdn1.jiomartjcp.com/v2/catalog-cloud/jiomar/original/images/othe/egurhk/.j/pg/0000000004913496611.jpg.7a6c85e748.jpg","Bansi Sooji":"https://cdn.grofers.com/cdn-cgi/image/f%3Dauto%2Cfit%3Dscale-down%2Cq%3D85%2Cmetadata%3Dnone%2Cw%3D480%2Ch%3D480/app/images/products/full_screen/pro_60410.jpg?ts=1684834995","Toor Dal":"https://grandindianstore.com/cdn/shop/files/ToorDal2LBFront.jpg?v=1755552484","Toor Dal Latur":"https://www.tatanutrikorner.com/cdn/shop/files/Tata-Sampann-Toor-Dal-1kg-_FOP_-with-Sanjeev-kapoor_1_6c76e8d3-4abb-4ce8-9b91-767a3417bb2a.png?v=1748858295","Urad Dal":"https://thealtitudestore.com/cdn/shop/products/urad-black-split-web.jpg?crop=center&height=808&v=1748240587&width=808","Chana Dal":"https://cdn.grofers.com/da/cms-assets/cms/product/03083f13-3da4-4b29-91d7-3be85a056273.jpg","Bengal Gram":"https://i5.walmartimages.com/seo/Sheel-Kala-Chana-Bengal-Gram-Whole-2-lbs_00c5a919-94a0-4442-85ec-29029572421a.d60724394add84c0b34b4d8be96e7168.jpeg?odnBg=FFFFFF&odnHeight=768&odnWidth=768","Fried Gram":"https://static.wixstatic.com/media/d50ccd_1f62ecf34a4f460b933d3c83a4bcabb7~mv2.jpg/v1/fit/w_500%2Ch_500%2Cq_90/file.jpg","Gram Dal":"https://www.bbassets.com/media/uploads/p/l/40329228_1-parrys-unpolished-gram-dal.jpg","Green Peas":"https://cdn.grofers.com/cdn-cgi/image/f%3Dauto%2Cfit%3Dscale-down%2Cq%3D85%2Cmetadata%3Dnone%2Cw%3D480%2Ch%3D480/da/cms-assets/cms/product/23fa6dd0-6f9e-4c53-a2f8-1b8d9d81717a.jpg","Horse Gram (Kulith)":"https://thedesifood.com/media/Laxmi%20Daily%20Feast%20Kulthi%20Brown%20Horse%20Gram%2C%201000%20g-2.webp","Red Chowli":"https://organicmandya.com/cdn/shop/files/cowpea_Red_Lobiya.jpg?v=1757079144&width=1200","Whole Moong":"https://www.tatanutrikorner.com/cdn/shop/files/OrganicIndiaMoongGreen500G-FOP.png?v=1782207871&width=533","Sweet Corn":"https://freshconindia.com/cdn/shop/files/Sweet-Corn-500g_935b535b-d77b-4080-86fe-5d4c775ac8ac.jpg?v=1763453850&width=416","Black Pepper":"https://www.bbassets.com/media/uploads/p/l/30006836-2_2-catch-black-pepper.jpg","Jeera":"https://bharatmasala.in/public/uploads/thumbnails/BMSWC22G-1.webp?v=1.1","Small Mustard":"https://tiimg.tistatic.com/fp/1/007/256/energy-469kcal-protein-25g-rich-in-taste-natural-healthy-dried-small-mustard-seeds-926.jpg","Cashew Pieces":"https://img06.weeecdn.com/product/image/685/990/D035FA3CDD59072-square.png","Sunflower Oil":"https://i0.wp.com/sukhindia.com/wp-content/uploads/2021/10/IPOIL0Map87xx260320_5_B.jpg?fit=695%2C695&ssl=1","Nandini Ghee":"https://www.starquik.com/cdn/shop/files/SQ112742_FOP_c87e9486-2b31-40f5-b9e3-d2ac50fe5038.jpg?v=1776845552","Pooja Oil 900 ml":"https://www.starquik.com/cdn/shop/files/SQ162073.jpg?v=1750942637","Ghee Wicks":"https://www.satvikstore.in/cdn/shop/products/100_Pc_Pure_Ghee_Diya_Wicks_720x.jpg?v=1747027789","Chandan Agarbatti":"https://rocketagarbatti.com/cdn/shop/files/CHANDAN_INCENSE_70RS_ZIPPER_POUCH_CREATIVE_BACKGROUND_AMAZON_02.jpg?v=1751113060","Sandal Dhoop":"https://www.bbassets.com/media/uploads/p/l/50000425-2_1-hari-darshan-sandal-dhoop-cones.jpg","Santoor Soap Pack":"https://storage.googleapis.com/shy-pub/285171/1685156460182_SKU-0203_0.png","Baby Soap Pack":"https://cdn.tirabeauty.com/v2/billowing-snowflake-434234/tira-p/wrkr/products/pictures/item/free/original/13748/FgkMLA70oXO-13748_1.jpg","Baby Powder 100 g":"https://himalayawellness.in/cdn/shop/files/7765515-1_Himalaya-BABY-POWDER-100g_BOP.jpg?v=1728021463","Colgate 100 g":"https://sarafoods.nl/cdn/shop/products/A1B9634B-F303-4DAF-8D5D-5AC374CF9CE9_580x.jpg?v=1626046239","Fabric Conditioner 200 ml":"https://images.apollo247.in/pub/media/catalog/product/C/O/COM0426_2.jpg","Horlicks Refill 750 g":"https://www.vishalmegamart.com/on/demandware.static/-/Sites-vmm-fmcg-master-catalog/default/dw0f2591a3/images/large/1310014350.jpg","Idli Rice":"https://theindianshelf.co.uk/cdn/shop/files/India_Gate_Idli_Rice.png?v=1772628885","Poha":"https://www.bbassets.com/media/uploads/p/xl/97133_1-rajdhani-poha-mota.jpg","Ragi Flour":"https://annamfarm.com/assets/uploads/media_6aaa80c6cdc7.png","Rice Flour":"https://instamart-media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_1200%2Ch_630/NI_CATALOG/IMAGES/ciw/2025/12/16/e20ba118-780b-4279-b490-f8478a15a514_7W3TZLCSQS_MN_16122025.png","Besan":"https://cdn.dotpe.in/longtail/store-items/5689760/Pu5zFVgB.webp","Vermicelli":"https://www.jiomart.com/images/product/original/492488943/aashirvaad-vermicelli-150g-product-images-o492488943-p594437312-0-202408020921.jpg?im=Resize%3D%281000%2C1000%29","Groundnuts":"https://cdn.dmart.in/images/products/NOV110000405xx26NOV21_5_B.jpg","Moong Dal":"https://www.mystore.in/s/62ea2c599d1398fa16dbae0a/67b2d0d44739b7899cdb4737/8904083505501_1-480x480.jpg","Salt":"https://www.panchamrutha.com/cdn/shop/files/Screenshot_914.png?v=1764075448&width=740","Sugar":"https://www.madhursugar.com/assets/images/adv-pack-blue.png","Jaggery":"https://cdn.vibecity.in/providers/627230d0f99a3a0011292974/e1aa7432-6f3d-4e9b-a5f5-d3cba4c8b8d8_532a16dc-b68b-4b06-8046-764109dc4f43-4X.png","Chilli Powder":"https://cdn.grofers.com/cdn-cgi/image/f%3Dauto%2Cfit%3Dscale-down%2Cq%3D85%2Cmetadata%3Dnone%2Cw%3D480%2Ch%3D480/app/assets/products/sliding_images/jpeg/a51719c6-4553-4706-9ae5-b3dfa90fb496.jpg?ts=1709286268","Turmeric Powder":"https://www.jiomart.com/images/product/original/492579990/organic-india-turmeric-powder-100-g-product-images-o492579990-p592436574-0-202207080621.jpg?im=Resize%3D%281000%2C1000%29","Coriander Seeds":"https://www.foodland-express.com/sub/foodland.sk/shop/product/koriandrove-zrnka-cele-dhania-trs-100g-314.jpg","Sambar Powder":"https://www.tranzonline.com/s/62205da82dfd7a45750f8530/65fa7816bc504a06a8a28e3a/19-97-1-1873-am01-4_mtr_masalapowder_sambarpowder_sht_35g_r8_fop-1800x1800.jpg","Tamarind":"https://cdn.grofers.com/da/cms-assets/cms/product/7e258481-391b-470b-9c69-c801540599e9.jpg","Fenugreek":"https://thedesifood.com/media/Organic-India-Fenugreek-Seeds-100-g-1.webp","Garlic":"https://2.wlimg.com/product_images/bc-500/2025/7/14894823/a-grade-garlic-1752468500-8199224.jpg","Groundnut Oil":"https://www.pasumark.com/static/assets/img/gallery/groundNutOil.webp","Coconut Oil":"https://www.jiomart.com/images/product/original/492368046/dabur-gold-coconut-oil-250-ml-product-images-o492368046-p591194457-0-202204061905.jpg?im=Resize%3D%281000%2C1000%29","Camphor":"https://www.jiomart.com/images/product/original/492911951/om-bhakti-big-pure-camphor-for-puja-60-pcs-product-images-o492911951-p593412071-0-202403131815.jpg?im=Resize%3D%281000%2C1000%29","Kumkum":"https://www.bbassets.com/media/uploads/p/xl/40341381_2-cycle-om-shanthi-pure-kumkum.jpg","Detergent Powder":"https://aapkabazar.co/_next/image?q=75&url=https%3A%2F%2Fimage.aapkabazar.co%2Fproduct%2F4555%2F1740467483583.png&w=3840","Dishwash Bar":"https://www.starquik.com/cdn/shop/files/SQ108470_FOP_92d0b89f-ed8f-436b-be39-fc7f26ec78ed.jpg?v=1776846468","Shampoo":"https://cavinkart.com/cdn/shop/files/ad-340ml_front_1200x1200.png?v=1753159838","Floor Cleaner":"https://www.jiomart.com/images/product/original/494336771/lizol-shakti-rose-fresh-disinfectant-floor-cleaner-900-ml-product-images-o494336771-p608984755-0-202601221730.jpg?im=Resize%3D%281000%2C1000%29","Tea Powder":"https://www.starquik.com/cdn/shop/files/SQ108204_FOP_ef84cb50-7ea9-4aa2-ab04-409eb1f85134.jpg?v=1776847892","Coffee Powder":"https://img-edg.joomcdn.net/b45443b4e2967403f5af05fbe0c0c496ad59c156_original.jpeg"};
+
+const listText=()=>{const p=picks();const got=bought[$('month').value]??{};return items.filter(i=>p[i.id]).map((i,n)=>`${got[i.id]?'✓ ':''}${n+1}. ${i.en} / ${i.kn}: ${label(p[i.id].q,p[i.id].u)}`)};
+
+function render(){
+  const p=picks(), s=$('search').value.toLowerCase();
+  $('list').innerHTML=Object.entries(CATS).map(([c,name])=>{
+    const group=items.filter(i=>i.cat===c&&(i.en+i.kn).toLowerCase().includes(s));
+    return group.length?`<h2>${name}</h2><div class="grid">${group.map(i=>`
+    <div class="item ${p[i.id]?'on':''}">
+      <div class="pic"><img src="${esc(i.img||PHOTO_URLS[i.en]||'images/'+slug(i.en)+'.jpg')}" alt="${esc(i.en)}" loading="lazy" referrerpolicy="no-referrer" data-i="${esc(i.icon||'🛒')}" onerror="this.replaceWith(this.dataset.i)"></div>
+      <strong>${esc(i.en)}</strong><span class="kn">${esc(i.kn)}</span>
+      <div class="amt"><button data-step="${esc(i.id)}" data-d="-1" aria-label="Less">−</button><b>${cur(i).q}</b><button data-step="${esc(i.id)}" data-d="1" aria-label="More">+</button><select data-unit="${esc(i.id)}" aria-label="Unit">${UNITS.map(u=>`<option ${u===cur(i).u?'selected':''}>${u}</option>`).join('')}</select></div>
+      <button class="small primary" data-add="${esc(i.id)}">${p[i.id]?'Remove from cart':'Add to cart'}</button>
+      <button class="small" data-photo="${esc(i.id)}">Photo</button>
+      <button class="small" data-edit="${esc(i.id)}">Edit</button>
+      <button class="small" data-del="${esc(i.id)}">Remove</button>
+    </div>`).join('')}</div>`:''}).join('');
+  const chosen=items.filter(i=>p[i.id]);
+  const got=bought[$('month').value]??={};
+  $('total').textContent=`${chosen.filter(i=>got[i.id]).length} of ${chosen.length} bought`;
+  $('lines').innerHTML=chosen.map(i=>`<li class="${got[i.id]?'done':''}"><label><input type="checkbox" data-got="${esc(i.id)}" ${got[i.id]?'checked':''}> <span>${esc(i.en)} / ${esc(i.kn)}: ${label(p[i.id].q,p[i.id].u)}</span></label></li>`).join('')||'<li>Cart is empty. Tap a size, then Add to cart.</li>';
+}
+
+// shrink photos so many fit in browser storage
+const shrink=file=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);ok(c.toDataURL('image/jpeg',.75))};im.onerror=no;im.src=URL.createObjectURL(file)});
+
+$('list').onclick=e=>{
+  const {step,d,add,photo,del,edit}=e.target.dataset, p=picks();
+  if(edit){
+    const i=items.find(x=>x.id===edit);
+    const en=prompt('English name',i.en); if(en===null)return;
+    const kn=prompt('Kannada name',i.kn); if(kn===null)return;
+    Object.assign(i,{en:en.trim()||i.en,kn:kn.trim()});
+    save('ration-items',items);render();
+  }
+  if(step){const i=items.find(x=>x.id===step),c=cur(i),arr=steps(i,c.u);let k=arr.indexOf(c.q);if(k<0)k=0;k=Math.max(0,Math.min(arr.length-1,k+ +d));setCur(i,{u:c.u,q:arr[k]});render()}
+  if(add){if(p[add]){delete p[add];delete sel[add];delete bought[$('month').value]?.[add];save('ration-bought',bought)}else{p[add]={...cur(items.find(x=>x.id===add))}}save('ration-months',months);render()}
+  if(del&&confirm('Remove this item?')){items=items.filter(i=>i.id!==del);save('ration-items',items);render()}
+  if(photo){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{items.find(i=>i.id===photo).img=await shrink(f.files[0]);save('ration-items',items);render()};f.click()}
+};
+$('form').elements.cat.innerHTML=Object.entries(CATS).map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+$('form').onsubmit=async e=>{
+  e.preventDefault();const f=e.target, file=f.elements.img.files[0];
+  items.push({id:'u'+Date.now(),en:f.elements.en.value,kn:f.elements.kn.value,cat:f.elements.cat.value,unit:f.elements.unit.value,img:file?await shrink(file):''});
+  save('ration-items',items);f.reset();$('box').open=false;render();
+};
+$('new').onclick=()=>{$('box').open=true;$('box').scrollIntoView();$('form').elements.en.focus()};
+const PASSWORD='1234'; // change this
+$('admin').onclick=()=>{
+  if(document.body.classList.contains('admin')){document.body.classList.remove('admin');$('box').open=false;$('admin').textContent='Admin';return}
+  $('pin').value='';$('wrong').textContent='';$('login').showModal();
+};
+$('pinform').onsubmit=e=>{
+  if(e.submitter?.value==='cancel')return;
+  if($('pin').value!==PASSWORD){e.preventDefault();$('wrong').textContent='Wrong password. Try again.';return}
+  document.body.classList.add('admin');$('admin').textContent='Exit admin';
+};
+$('list').onchange=e=>{const id=e.target.dataset.unit;if(!id)return;const i=items.find(x=>x.id===id),u=e.target.value;setCur(i,{u,q:defQ(i,u)});render()};
+$('lines').onchange=e=>{(bought[$('month').value]??={})[e.target.dataset.got]=e.target.checked;save('ration-bought',bought);render()};
+$('search').oninput=render;
+$('month').onchange=()=>{for(const k in sel)delete sel[k];render()};
+$('clear').onclick=()=>{if(confirm('Clear this month’s selection?')){months[$('month').value]={};bought[$('month').value]={};save('ration-months',months);save('ration-bought',bought);render()}};
+$('share').onclick=()=>{
+  const lines=listText();
+  if(!lines.length)return alert('Add at least one item to the cart first.');
+  open('https://wa.me/?text='+encodeURIComponent(`Ration ${$('month').value}\n`+lines.join('\n')));
+};
+$('view').onclick=()=>{$('cart').hidden=!$('cart').hidden;if(!$('cart').hidden)$('cart').scrollIntoView()};
+$('download').onclick=()=>{
+  const lines=listText();
+  if(!lines.length)return alert('Add at least one item to the cart first.');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+[`Ration list ${$('month').value}`,...lines,$('total').textContent].join('\n')],{type:'text/plain;charset=utf-8'}));
+  a.download=`ration-${$('month').value}.txt`;a.click();
+};
+$('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items,months,bought})],{type:'application/json'}));a.download='ration-backup.json';a.click()};
+$('restore').onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());if(!Array.isArray(b.items)||!b.items.every(i=>ALLOWED.includes(i.unit)))throw 0;items=b.items;months=b.months||{};bought=b.bought||{};migrate();save('ration-bought',bought);save('ration-items',items);save('ration-months',months);render()}catch{alert('That file is not a ration backup.')}};
+render();
+</script>
+</body>
+</html>
